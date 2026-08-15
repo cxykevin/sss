@@ -1,0 +1,56 @@
+name: Run scripts across Python versions
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  run-scripts:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.4', '3.5', '3.6', '3.7', '3.8', '3.9', '3.10', '3.11', '3.12', '3.13', '3.14']
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          check-latest: true
+
+      - name: Run 1.py
+        run: |
+          set +e
+          timeout --signal=TERM --kill-after=30s 10m python 1.py 2>&1 | tee 1.py.log
+          status=${PIPESTATUS[0]}
+          echo "1.py exit status: ${status}"
+          exit 0
+
+      - name: Run 2.py
+        run: |
+          set +e
+          timeout --signal=TERM --kill-after=30s 10m python 2.py 2>&1 | tee 2.py.log
+          status=${PIPESTATUS[0]}
+          echo "2.py exit status: ${status}"
+          exit 0
+
+      - name: Run 3.py
+        run: |
+          set +e
+          timeout --signal=TERM --kill-after=30s 10m python 3.py 2>&1 | tee 3.py.log
+          status=${PIPESTATUS[0]}
+          echo "3.py exit status: ${status}"
+          exit 0
+
+      - name: Upload execution logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-${{ matrix.python-version }}-logs
+          path: '*.py.log'
+          if-no-files-found: warn
